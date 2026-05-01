@@ -1,0 +1,52 @@
+# 方案二完整版：Docker Compose + Nginx + Certbot（Let's Encrypt 自动 SSL）
+#
+# 使用步骤：
+# 1. 将下方 your-domain.com 替换为你的域名
+# 2. 确保域名 DNS 已指向服务器 IP
+# 3. 首次运行：docker compose -f docker-compose.ssl.yml run --rm certbot certonly --webroot -w /var/www/certbot -d your-domain.com
+# 4. 获取证书后：docker compose -f docker-compose.ssl.yml up -d
+# 5. 证书自动续期：crontab 添加 `0 3 * * * docker compose -f /path/to/docker-compose.ssl.yml run --rm certbot renew`
+
+services:
+  snake:
+    build: .
+    container_name: snake-multiplayer
+    restart: unless-stopped
+    expose:
+      - "3456"
+    environment:
+      - PORT=3456
+      - HOST=0.0.0.0
+      - NODE_ENV=production
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  nginx:
+    image: nginx:alpine
+    container_name: snake-nginx
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./certbot/conf:/etc/letsencrypt:ro
+      - ./certbot/www:/var/www/certbot
+    depends_on:
+      - snake
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  certbot:
+    image: certbot/certbot
+    container_name: snake-certbot
+    volumes:
+      - ./certbot/conf:/etc/letsencrypt
+      - ./certbot/www:/var/www/certbot
+    entrypoint: "/bin/sh -c 'trap exit TERM; while :; do sleep 12h & wait $!; certbot renew; done'"

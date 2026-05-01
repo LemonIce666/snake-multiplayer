@@ -1,0 +1,1082 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>🐍 贪吃蛇联机</title>
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --panel: #12121a;
+    --border: #2a2a3a;
+    --text: #e0e0e0;
+    --accent: #00e676;
+    --danger: #ff1744;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'SF Mono', 'Cascadia Code', 'Courier New', monospace;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .container {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 12px;
+    gap: 10px;
+  }
+
+  /* ===== 通用 ===== */
+  .hidden { display: none !important; }
+
+  .title {
+    color: var(--accent);
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-shadow: 0 0 20px rgba(0,230,118,0.3);
+  }
+
+  .btn {
+    padding: 14px 28px;
+    border: 2px solid var(--accent);
+    background: transparent;
+    color: var(--accent);
+    font-family: inherit;
+    font-size: 16px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all 0.2s;
+    white-space: nowrap;
+  }
+  .btn:hover { background: var(--accent); color: var(--bg); box-shadow: 0 0 20px rgba(0,230,118,0.25); }
+  .btn:active { transform: scale(0.97); }
+  .btn:disabled { opacity: 0.3; cursor: not-allowed; box-shadow: none; }
+  .btn:disabled:hover { background: transparent; color: var(--accent); }
+
+  .btn.secondary {
+    border-color: var(--border);
+    color: var(--text);
+  }
+  .btn.secondary:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: transparent;
+  }
+  .btn.danger {
+    border-color: var(--danger);
+    color: var(--danger);
+  }
+  .btn.danger:hover { background: var(--danger); color: var(--bg); }
+  .btn.small { padding: 8px 16px; font-size: 13px; }
+
+  .input-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    width: 100%;
+    max-width: 340px;
+  }
+  .input-label {
+    color: #888;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+  .input {
+    width: 100%;
+    padding: 14px 16px;
+    border: 2px solid var(--border);
+    border-radius: 10px;
+    background: var(--panel);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 20px;
+    text-align: center;
+    letter-spacing: 2px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .input:focus { border-color: var(--accent); }
+  .input.code-input { text-transform: uppercase; letter-spacing: 4px; }
+  .input.name-input { font-size: 15px; text-transform: none; letter-spacing: 1px; }
+
+  .error-msg {
+    color: var(--danger);
+    font-size: 13px;
+    text-align: center;
+    min-height: 20px;
+  }
+
+  /* ===== 首页 ===== */
+  .landing-buttons {
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  #landingScreen, #lobbyScreen {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 18px;
+    width: 100%;
+    max-width: 400px;
+  }
+  #landingScreen.hidden, #lobbyScreen.hidden { display: none; }
+
+  /* ===== 大厅 ===== */
+  .room-code-display {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 20px;
+  }
+  .room-code-display .label { color: #888; font-size: 12px; }
+  .room-code-display .code {
+    color: var(--accent);
+    font-size: 30px;
+    font-weight: 700;
+    letter-spacing: 4px;
+    text-shadow: 0 0 16px rgba(0,230,118,0.4);
+  }
+  .share-hint { color: #666; font-size: 13px; text-align: center; }
+
+  .players-list {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .player-tag {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 6px 12px;
+    font-size: 14px;
+  }
+  .player-tag.is-me {
+    border-color: var(--accent);
+    box-shadow: 0 0 10px rgba(0,230,118,0.1);
+  }
+  .player-dot {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .player-tag .crown { font-size: 12px; margin-left: 2px; }
+  .waiting-text {
+    color: #888;
+    font-size: 14px;
+    text-align: center;
+  }
+  .waiting-dots {
+    color: var(--accent);
+    animation: blink 1s infinite;
+  }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+  .lobby-actions {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  /* ===== 游戏 ===== */
+  .canvas-wrap {
+    position: relative;
+    border: 2px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 0 40px rgba(0,230,118,0.06), inset 0 0 60px rgba(0,0,0,0.3);
+    flex: 1 1 auto;
+    width: 100%;
+    max-height: 100%;
+  }
+  canvas {
+    display: block;
+    background: #14141f;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+
+  .overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 16px;
+    background: rgba(10,10,15,0.9);
+    backdrop-filter: blur(4px);
+    z-index: 10;
+    transition: opacity 0.3s;
+  }
+  .overlay.hidden { opacity: 0; pointer-events: none; }
+  .overlay-title { color: var(--accent); font-size: 28px; font-weight: 700; text-align: center; text-shadow: 0 0 24px rgba(0,230,118,0.4); }
+  .overlay-subtitle { color: #888; font-size: 15px; text-align: center; line-height: 1.6; }
+
+  .leaderboard {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: 320px;
+    max-height: 400px;
+    overflow-y: auto;
+  }
+  .lb-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 14px;
+    border-radius: 8px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+  }
+  .lb-row.is-me { border-color: var(--accent); box-shadow: 0 0 12px rgba(0,230,118,0.1); }
+  .lb-rank {
+    font-size: 20px;
+    font-weight: 700;
+    width: 32px;
+    text-align: center;
+    flex-shrink: 0;
+  }
+  .lb-rank.gold { color: #ffd700; }
+  .lb-rank.silver { color: #c0c0c0; }
+  .lb-rank.bronze { color: #cd7f32; }
+  .lb-name { flex: 1; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .lb-score { font-size: 17px; font-weight: 700; color: var(--accent); white-space: nowrap; }
+
+  .overlay-actions {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  /* ===== 记分板 ===== */
+  .death-overlay {
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    padding: 12px;
+    background: rgba(10,10,15,0.85);
+    color: var(--danger);
+    font-size: 15px;
+    font-weight: 700;
+    text-align: center;
+    z-index: 8;
+    animation: blink 1.5s infinite;
+    backdrop-filter: blur(2px);
+  }
+
+  .scoreboard {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    justify-content: center;
+    padding: 4px 0;
+    flex-shrink: 0;
+  }
+  .sb-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 5px 12px;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .sb-item.is-me { border-color: var(--accent); box-shadow: 0 0 8px rgba(0,230,118,0.1); }
+  .sb-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+  .sb-dead { text-decoration: line-through; color: #555; }
+
+  .key-hint {
+    display: flex;
+    gap: 4px;
+    align-items: center;
+    justify-content: center;
+    color: #444;
+    font-size: 12px;
+    flex-shrink: 0;
+  }
+  .key-hint kbd {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 26px;
+    height: 26px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    font-family: inherit;
+    font-size: 13px;
+    padding: 0 5px;
+  }
+
+  /* ===== 手机触控 ===== */
+  .mobile-controls {
+    display: none;
+    width: 100%;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+    padding: 4px 0;
+  }
+  .swipe-zone {
+    width: 100%;
+    max-width: 300px;
+    height: 60px;
+    border: 2px solid var(--border);
+    border-radius: 12px;
+    background: var(--panel);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    overflow: hidden;
+    touch-action: none;
+  }
+  .swipe-hint { color: #444; font-size: 13px; text-align: center; }
+
+  .dpad {
+    display: grid;
+    grid-template-areas: ". up ." "left . right" ". down .";
+    grid-template-columns: repeat(3, 52px);
+    grid-template-rows: repeat(3, 52px);
+    gap: 5px;
+  }
+  .dpad-btn {
+    width: 52px; height: 52px;
+    border: 2px solid var(--border);
+    border-radius: 12px;
+    background: var(--panel);
+    color: var(--text);
+    font-size: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.1s;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .dpad-btn:active {
+    background: var(--border);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  .dpad-up    { grid-area: up; }
+  .dpad-down  { grid-area: down; }
+  .dpad-left  { grid-area: left; }
+  .dpad-right { grid-area: right; }
+
+  @media (pointer: coarse) {
+    .mobile-controls { display: flex; }
+    .key-hint { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="container" id="container">
+
+  <!-- ═══ 首页 ═══ -->
+  <div id="landingScreen">
+    <div class="title">🐍 贪吃蛇联机</div>
+    <div class="input-group">
+      <label class="input-label">你的昵称（可选）</label>
+      <input class="input name-input" id="nameInput" type="text" maxlength="8" placeholder="起个酷炫的名字" autocomplete="off">
+    </div>
+    <div class="landing-buttons">
+      <button class="btn" id="createRoomBtn">创建房间</button>
+    </div>
+    <div style="color:#888;font-size:12px">— 或 —</div>
+    <div class="input-group">
+      <label class="input-label">加入已有房间</label>
+      <input class="input code-input" id="joinCodeInput" type="text" maxlength="4" placeholder="输入4位房间号" autocomplete="off" autocorrect="off" autocapitalize="characters">
+    </div>
+    <button class="btn secondary" id="joinRoomBtn">加入房间</button>
+    <div class="error-msg" id="landingError"></div>
+    <div id="connectingMsg" class="hidden" style="color:var(--accent);font-size:14px;text-align:center;animation:blink 0.8s infinite">正在连接服务器...</div>
+  </div>
+
+  <!-- ═══ 大厅 ═══ -->
+  <div id="lobbyScreen" class="hidden">
+    <div class="title">房间大厅</div>
+    <div class="room-code-display">
+      <span class="label">房间号</span>
+      <span class="code" id="roomCodeDisplay">----</span>
+    </div>
+    <div class="share-hint">把房间号发给好友，让他们在首页「加入房间」输入</div>
+    <div class="players-list" id="playersList"></div>
+    <div id="lobbyHostActions" class="hidden lobby-actions">
+      <button class="btn" id="startGameBtn" disabled>开始游戏</button>
+      <span style="color:#888;font-size:12px" id="startHint">至少2人才能开始</span>
+    </div>
+    <div id="lobbyPlayerWait" class="hidden">
+      <div class="waiting-text">
+        等待房主开始游戏 <span class="waiting-dots">...</span>
+      </div>
+    </div>
+    <button class="btn secondary small" id="leaveLobbyBtn">退出房间</button>
+  </div>
+
+  <!-- ═══ 游戏 ═══ -->
+  <div id="gameScreen" class="hidden" style="width:100%;height:100%;display:flex;flex-direction:column;gap:8px">
+    <div class="canvas-wrap" id="canvasWrap">
+      <canvas id="gameCanvas"></canvas>
+
+      <!-- 死亡提示浮层 -->
+      <div class="death-overlay hidden" id="deathBanner">
+        <span>💀 你已阵亡，等待游戏结束...</span>
+      </div>
+
+      <!-- 游戏结束浮层 -->
+      <div class="overlay hidden" id="gameOverOverlay">
+        <div class="overlay-title">🏆 游戏结束</div>
+        <div class="leaderboard" id="leaderboard"></div>
+        <div class="overlay-actions">
+          <button class="btn" id="restartBtn" style="display:none">再来一局</button>
+          <button class="btn secondary small" id="leaveGameBtn">退出房间</button>
+        </div>
+        <div id="waitingRestart" class="hidden waiting-text">等待房主重新开始 <span class="waiting-dots">...</span></div>
+      </div>
+    </div>
+
+    <!-- 记分板 -->
+    <div class="scoreboard" id="scoreboard"></div>
+    <div class="key-hint">
+      <kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> / <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 控制方向
+    </div>
+    <div class="mobile-controls" id="mobileControls">
+      <div class="swipe-zone" id="swipeZone">
+        <div class="swipe-hint">在屏幕任意位置<br>滑动控制方向</div>
+      </div>
+      <div class="dpad">
+        <button class="dpad-btn dpad-up"    data-dir="up">    ▲</button>
+        <button class="dpad-btn dpad-left"  data-dir="left">  ◀</button>
+        <button class="dpad-btn dpad-right" data-dir="right"> ▶</button>
+        <button class="dpad-btn dpad-down"  data-dir="down">  ▼</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+(function () {
+  // ===== 配置 =====
+  const GRID_COLS = 40
+  const GRID_ROWS = 30
+  let cellSize = 28
+  const MIN_CELL = 12
+
+  const canvas = document.getElementById('gameCanvas')
+  const ctx = canvas.getContext('2d')
+
+  function resizeCanvas() {
+    const wrap = document.getElementById('canvasWrap')
+    const maxW = wrap.clientWidth
+    const maxH = wrap.clientHeight
+    const wCell = Math.floor(maxW / GRID_COLS)
+    const hCell = Math.floor(maxH / GRID_ROWS)
+    cellSize = Math.max(MIN_CELL, Math.min(wCell, hCell, 32))
+    canvas.width = GRID_COLS * cellSize
+    canvas.height = GRID_ROWS * cellSize
+    if (appState === 'playing' || appState === 'ended') draw()
+  }
+
+  // ===== 状态 =====
+  let appState = 'landing'
+  let isHost = false
+  let playerId = null
+  let playerColor = null
+  let playerName = ''
+  let roomCodeVal = null
+  let players = []
+  let snakes = []
+  let foods = []
+  let obstacles = []
+  let ws = null
+  let reconnectTimer = null
+  let myAlive = true
+
+  // ===== DOM =====
+  const landingScreen   = document.getElementById('landingScreen')
+  const lobbyScreen     = document.getElementById('lobbyScreen')
+  const gameScreen      = document.getElementById('gameScreen')
+  const nameInput       = document.getElementById('nameInput')
+  const createRoomBtn   = document.getElementById('createRoomBtn')
+  const joinCodeInput   = document.getElementById('joinCodeInput')
+  const joinRoomBtn     = document.getElementById('joinRoomBtn')
+  const landingError    = document.getElementById('landingError')
+  const roomCodeDisplay = document.getElementById('roomCodeDisplay')
+  const playersList     = document.getElementById('playersList')
+  const lobbyHostActions  = document.getElementById('lobbyHostActions')
+  const lobbyPlayerWait   = document.getElementById('lobbyPlayerWait')
+  const startGameBtn    = document.getElementById('startGameBtn')
+  const startHint       = document.getElementById('startHint')
+  const leaveLobbyBtn   = document.getElementById('leaveLobbyBtn')
+  const gameOverOverlay = document.getElementById('gameOverOverlay')
+  const leaderboard     = document.getElementById('leaderboard')
+  const restartBtn      = document.getElementById('restartBtn')
+  const leaveGameBtn    = document.getElementById('leaveGameBtn')
+  const waitingRestart  = document.getElementById('waitingRestart')
+  const scoreboardEl    = document.getElementById('scoreboard')
+  const deathBanner     = document.getElementById('deathBanner')
+  const swipeZone       = document.getElementById('swipeZone')
+
+  // ===== WebSocket =====
+  const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:'
+  const wsUrl = `${protocol}//${window.location.host}`
+
+  function connectAndSend(onOpenMsg) {
+    showConnecting(true)
+    const sock = new WebSocket(wsUrl)
+    sock.onopen = () => {
+      showConnecting(false)
+      sock.send(JSON.stringify(onOpenMsg))
+    }
+    sock.onmessage = (e) => handleMessage(JSON.parse(e.data))
+    sock.onclose = () => {
+      showConnecting(false)
+      if (appState === 'landing') {
+        showError('连接失败，请检查网络后重试')
+        enableButtons(true)
+        return
+      }
+      if (reconnectTimer) clearTimeout(reconnectTimer)
+      reconnectTimer = setTimeout(() => {
+        if (appState !== 'landing' && roomCodeVal) {
+          showError('连接断开，正在重连...')
+          connectAndSend(onOpenMsg)
+        }
+      }, 3000)
+    }
+    sock.onerror = () => {
+      showConnecting(false)
+      if (appState === 'landing') {
+        showError('无法连接服务器，请稍后重试')
+        enableButtons(true)
+      }
+    }
+    ws = sock
+    return sock
+  }
+
+  function showConnecting(show) {
+    document.getElementById('connectingMsg').classList.toggle('hidden', !show)
+  }
+
+  function send(msg) {
+    if (ws && ws.readyState === 1) {
+      try { ws.send(JSON.stringify(msg)) } catch {}
+    }
+  }
+
+  function sendInput(dir) {
+    if (appState === 'playing') send({ type: 'input', direction: dir })
+  }
+
+  function showError(msg) {
+    landingError.textContent = msg
+    setTimeout(() => { if (landingError.textContent === msg) landingError.textContent = '' }, 4000)
+  }
+
+  function enableButtons(enabled) {
+    createRoomBtn.disabled = !enabled
+    joinRoomBtn.disabled = !enabled
+  }
+
+  function disconnect() {
+    if (reconnectTimer) clearTimeout(reconnectTimer)
+    if (ws) {
+      try { ws.close() } catch {}
+      ws = null
+    }
+  }
+
+  // ===== 消息处理 =====
+  function handleMessage(msg) {
+    switch (msg.type) {
+      case 'room_created': {
+        roomCodeVal = msg.code
+        playerId = msg.playerId
+        isHost = true
+        players = msg.players
+        playerColor = players.find(p => p.id === playerId)?.color || '#00e676'
+        playerName = players.find(p => p.id === playerId)?.name || ''
+        roomCodeDisplay.textContent = roomCodeVal
+        goToLobby()
+        break
+      }
+
+      case 'room_joined': {
+        roomCodeVal = msg.code
+        playerId = msg.playerId
+        isHost = false
+        players = msg.players
+        playerColor = players.find(p => p.id === playerId)?.color || '#00e676'
+        playerName = players.find(p => p.id === playerId)?.name || ''
+        roomCodeDisplay.textContent = roomCodeVal
+        goToLobby()
+        break
+      }
+
+      case 'player_joined':
+      case 'player_left': {
+        players = msg.players
+        renderPlayersList()
+        if (isHost) updateStartButton()
+        break
+      }
+
+      case 'game_started': {
+        snakes = msg.snakes
+        foods = []
+        obstacles = []
+        myAlive = true
+        deathBanner.classList.add('hidden')
+        gameOverOverlay.classList.add('hidden')
+        restartBtn.style.display = 'none'
+        waitingRestart.classList.add('hidden')
+        goToGame()
+        resizeCanvas()
+        break
+      }
+
+      case 'game_state': {
+        snakes = msg.snakes
+        foods = msg.foods
+        obstacles = msg.obstacles
+        updateScoreboard()
+        const me = snakes.find(s => s.id === playerId)
+        if (me && !me.alive && myAlive) {
+          myAlive = false
+          deathBanner.classList.remove('hidden')
+        }
+        draw()
+        break
+      }
+
+      case 'game_over': {
+        appState = 'ended'
+        gameOverOverlay.classList.remove('hidden')
+        restartBtn.style.display = isHost ? '' : 'none'
+        waitingRestart.classList.toggle('hidden', isHost)
+        deathBanner.classList.add('hidden')
+        renderLeaderboard(msg.results)
+        draw()
+        break
+      }
+
+      case 'error': {
+        if (appState === 'landing') {
+          showError(msg.message)
+          enableButtons(true)
+        }
+        break
+      }
+    }
+  }
+
+  // ===== 屏幕切换 =====
+  function goToLanding() {
+    disconnect()
+    appState = 'landing'
+    isHost = false
+    playerId = null
+    playerColor = null
+    roomCodeVal = null
+    players = []
+    snakes = []
+    foods = []
+    obstacles = []
+    myAlive = true
+    document.getElementById('container').style.justifyContent = 'center'
+    landingScreen.classList.remove('hidden')
+    lobbyScreen.classList.add('hidden')
+    gameScreen.classList.add('hidden')
+    gameOverOverlay.classList.add('hidden')
+    deathBanner.classList.add('hidden')
+    landingError.textContent = ''
+    joinCodeInput.value = ''
+    enableButtons(true)
+  }
+
+  function goToLobby() {
+    appState = 'lobby'
+    document.getElementById('container').style.justifyContent = 'center'
+    landingScreen.classList.add('hidden')
+    lobbyScreen.classList.remove('hidden')
+    gameScreen.classList.add('hidden')
+    renderPlayersList()
+    if (isHost) {
+      lobbyHostActions.classList.remove('hidden')
+      lobbyPlayerWait.classList.add('hidden')
+      updateStartButton()
+    } else {
+      lobbyHostActions.classList.add('hidden')
+      lobbyPlayerWait.classList.remove('hidden')
+    }
+  }
+
+  function goToGame() {
+    appState = 'playing'
+    lobbyScreen.classList.add('hidden')
+    landingScreen.classList.add('hidden')
+    gameScreen.classList.remove('hidden')
+    document.getElementById('container').style.justifyContent = 'flex-start'
+    resizeCanvas()
+  }
+
+  // ===== 大厅渲染 =====
+  function renderPlayersList() {
+    playersList.innerHTML = players.map(p => {
+      const isMe = p.id === playerId
+      const crown = p.isHost ? ' <span class="crown">👑</span>' : ''
+      return `<span class="player-tag${isMe ? ' is-me' : ''}">
+        <span class="player-dot" style="background:${p.color}"></span>
+        ${p.name}${crown}
+      </span>`
+    }).join('')
+  }
+
+  function updateStartButton() {
+    if (players.length >= 2) {
+      startGameBtn.disabled = false
+      startHint.textContent = ''
+    } else {
+      startGameBtn.disabled = true
+      startHint.textContent = '至少2人才能开始'
+    }
+  }
+
+  // ===== 记分板 =====
+  function updateScoreboard() {
+    const alive = snakes.filter(s => s.alive)
+    const dead = snakes.filter(s => !s.alive)
+    scoreboardEl.innerHTML = [
+      ...alive.map(s => {
+        const isMe = s.id === playerId
+        return `<span class="sb-item${isMe ? ' is-me' : ''}"><span class="sb-dot" style="background:${s.color}"></span>${s.name}: ${s.score}</span>`
+      }),
+      ...dead.map(s => {
+        const isMe = s.id === playerId
+        return `<span class="sb-item sb-dead${isMe ? ' is-me' : ''}"><span class="sb-dot" style="background:${s.color}"></span>${s.name}: ${s.score}</span>`
+      }),
+    ].join('')
+  }
+
+  // ===== 排行榜 =====
+  function renderLeaderboard(results) {
+    const medals = ['👑', '🥈', '🥉']
+    leaderboard.innerHTML = results.map((r, i) => {
+      const isMe = r.id === playerId
+      return `<div class="lb-row${isMe ? ' is-me' : ''}">
+        <span class="lb-rank ${i === 0 ? 'gold' : i === 1 ? 'silver' : i === 2 ? 'bronze' : ''}">
+          ${i < 3 ? medals[i] : '#' + (i + 1)}
+        </span>
+        <span class="player-dot" style="background:${r.color}"></span>
+        <span class="lb-name">${r.name}</span>
+        <span class="lb-score">${r.score}</span>
+      </div>`
+    }).join('')
+  }
+
+  // ===== Canvas 渲染 =====
+  function draw() {
+    const W = canvas.width
+    const H = canvas.height
+    ctx.clearRect(0, 0, W, H)
+
+    // 网格
+    ctx.strokeStyle = '#1a1a30'
+    ctx.lineWidth = 0.8
+    for (let x = 0; x <= GRID_COLS; x++) {
+      ctx.beginPath()
+      ctx.moveTo(x * cellSize, 0)
+      ctx.lineTo(x * cellSize, H)
+      ctx.stroke()
+    }
+    for (let y = 0; y <= GRID_ROWS; y++) {
+      ctx.beginPath()
+      ctx.moveTo(0, y * cellSize)
+      ctx.lineTo(W, y * cellSize)
+      ctx.stroke()
+    }
+
+    // 障碍物
+    ctx.fillStyle = '#2a2a2a'
+    for (const o of obstacles) {
+      ctx.beginPath()
+      ctx.roundRect(o.x * cellSize + 1, o.y * cellSize + 1, cellSize - 2, cellSize - 2, 3)
+      ctx.fill()
+    }
+
+    // 食物
+    for (const f of foods) {
+      const fx = f.x * cellSize + cellSize / 2
+      const fy = f.y * cellSize + cellSize / 2
+      // 大光晕
+      const g = ctx.createRadialGradient(fx, fy, 1, fx, fy, cellSize * 0.7)
+      g.addColorStop(0, '#ff1744')
+      g.addColorStop(0.6, 'rgba(255,23,68,0.15)')
+      g.addColorStop(1, 'transparent')
+      ctx.fillStyle = g
+      ctx.beginPath()
+      ctx.arc(fx, fy, cellSize * 0.7, 0, Math.PI * 2)
+      ctx.fill()
+      // 食物本体
+      ctx.fillStyle = '#ff5252'
+      ctx.shadowColor = '#ff1744'
+      ctx.shadowBlur = cellSize * 0.5
+      ctx.beginPath()
+      ctx.arc(fx, fy, cellSize * 0.36, 0, Math.PI * 2)
+      ctx.fill()
+      // 高光
+      ctx.fillStyle = 'rgba(255,255,255,0.3)'
+      ctx.beginPath()
+      ctx.arc(fx - cellSize * 0.08, fy - cellSize * 0.08, cellSize * 0.1, 0, Math.PI * 2)
+      ctx.fill()
+      ctx.shadowBlur = 0
+    }
+
+    // 蛇
+    for (const snake of snakes) {
+      const alpha = snake.alive ? 1 : 0.3
+      ctx.globalAlpha = alpha
+
+      snake.segments.forEach((seg, i) => {
+        const sx = seg.x * cellSize
+        const sy = seg.y * cellSize
+        const pad = Math.max(1, cellSize * 0.05)
+
+        if (i === 0) {
+          // 头部光晕
+          ctx.fillStyle = snake.color
+          ctx.shadowColor = snake.color
+          ctx.shadowBlur = snake.alive ? cellSize * 0.5 : 0
+          const r = Math.max(4, cellSize * 0.22)
+          ctx.beginPath()
+          ctx.roundRect(sx + pad, sy + pad, cellSize - pad * 2, cellSize - pad * 2, r)
+          ctx.fill()
+          ctx.shadowBlur = 0
+
+          // 头部高光
+          if (snake.alive) {
+            ctx.fillStyle = 'rgba(255,255,255,0.12)'
+            ctx.beginPath()
+            ctx.roundRect(sx + cellSize * 0.2, sy + cellSize * 0.12, cellSize * 0.45, cellSize * 0.35, r / 2)
+            ctx.fill()
+          }
+
+          // 眼睛
+          ctx.fillStyle = '#0a0a0f'
+          const eyeR = Math.max(2, cellSize * 0.13)
+          const t = sy + cellSize / 2 - cellSize * 0.17
+          const b = sy + cellSize / 2 + cellSize * 0.17
+          const el = sx + cellSize * 0.2
+          const er = sx + cellSize * 0.8
+          let e1x, e1y, e2x, e2y
+          const d = snake.direction
+          if (d.x === 1)      { e1x = er; e1y = t; e2x = er; e2y = b }
+          else if (d.x === -1) { e1x = el; e1y = t; e2x = el; e2y = b }
+          else if (d.y === -1) { e1x = el; e1y = t; e2x = er; e2y = t }
+          else                 { e1x = el; e1y = b; e2x = er; e2y = b }
+          ctx.beginPath(); ctx.arc(e1x, e1y, eyeR, 0, Math.PI * 2); ctx.fill()
+          ctx.beginPath(); ctx.arc(e2x, e2y, eyeR, 0, Math.PI * 2); ctx.fill()
+          // 眼白
+          ctx.fillStyle = '#fff'
+          ctx.beginPath(); ctx.arc(e1x - eyeR * 0.2, e1y - eyeR * 0.2, eyeR * 0.3, 0, Math.PI * 2); ctx.fill()
+          ctx.beginPath(); ctx.arc(e2x - eyeR * 0.2, e2y - eyeR * 0.2, eyeR * 0.3, 0, Math.PI * 2); ctx.fill()
+        } else {
+          const bright = 1 - (i / Math.max(snake.segments.length - 1, 1)) * 0.35
+          ctx.fillStyle = adjustBrightness(snake.color, bright)
+          const r = Math.max(3, cellSize * 0.18)
+          ctx.beginPath()
+          ctx.roundRect(sx + pad, sy + pad, cellSize - pad * 2, cellSize - pad * 2, r)
+          ctx.fill()
+        }
+      })
+
+      // 名字标签（带背景）
+      if (snake.alive && snake.segments.length > 0) {
+        const head = snake.segments[0]
+        const fontSize = Math.max(10, cellSize * 0.48)
+        const text = snake.name
+        ctx.font = `bold ${fontSize}px monospace`
+        ctx.textAlign = 'center'
+        const tx = head.x * cellSize + cellSize / 2
+        const ty = head.y * cellSize - fontSize * 0.2
+        const tw = ctx.measureText(text).width + 8
+        ctx.fillStyle = 'rgba(10,10,15,0.75)'
+        ctx.beginPath()
+        ctx.roundRect(tx - tw / 2, ty - fontSize - 2, tw, fontSize + 4, 3)
+        ctx.fill()
+        ctx.fillStyle = '#fff'
+        ctx.fillText(text, tx, ty)
+      }
+
+      ctx.globalAlpha = 1
+    }
+  }
+
+  function adjustBrightness(hex, factor) {
+    const r = parseInt(hex.slice(1, 3), 16)
+    const g = parseInt(hex.slice(3, 5), 16)
+    const b = parseInt(hex.slice(5, 7), 16)
+    return `rgb(${Math.floor(r * factor)},${Math.floor(g * factor)},${Math.floor(b * factor)})`
+  }
+
+  // ===== 按钮事件 =====
+  createRoomBtn.addEventListener('click', () => {
+    playerName = nameInput.value.trim() || ('玩家' + Math.floor(Math.random() * 1000))
+    enableButtons(false)
+    landingError.textContent = ''
+    connectAndSend({ type: 'create_room', name: playerName })
+  })
+
+  joinRoomBtn.addEventListener('click', () => {
+    const code = joinCodeInput.value.trim().toUpperCase()
+    if (code.length !== 4) {
+      showError('请输入4位房间号')
+      return
+    }
+    playerName = nameInput.value.trim() || ('玩家' + Math.floor(Math.random() * 1000))
+    enableButtons(false)
+    landingError.textContent = ''
+    connectAndSend({ type: 'join_room', code, name: playerName })
+  })
+
+  joinCodeInput.addEventListener('keydown', e => {
+    if (e.key === 'Enter') joinRoomBtn.click()
+  })
+
+  startGameBtn.addEventListener('click', () => {
+    send({ type: 'start_game' })
+  })
+
+  restartBtn.addEventListener('click', () => {
+    send({ type: 'restart' })
+  })
+
+  leaveLobbyBtn.addEventListener('click', () => goToLanding())
+  leaveGameBtn.addEventListener('click', () => goToLanding())
+
+  // ===== 键盘控制 =====
+  document.addEventListener('keydown', e => {
+    if (appState !== 'playing') return
+    const dirMap = {
+      ArrowUp: 'up', ArrowDown: 'down',
+      ArrowLeft: 'left', ArrowRight: 'right',
+      w: 'up', W: 'up', s: 'down', S: 'down',
+      a: 'left', A: 'left', d: 'right', D: 'right',
+    }
+    const dir = dirMap[e.key]
+    if (dir) {
+      e.preventDefault()
+      sendInput(dir)
+    }
+  })
+
+  // ===== 触控：方向按钮 =====
+  document.querySelectorAll('.dpad-btn').forEach(btn => {
+    btn.addEventListener('pointerdown', e => {
+      e.preventDefault()
+      sendInput(btn.dataset.dir)
+    })
+  })
+
+  // ===== 触控：全局滑动（全屏幕）=====
+  let swipeStartX = 0, swipeStartY = 0
+  let swipeActive = false
+  const SWIPE_THRESHOLD = 20
+
+  document.addEventListener('touchstart', e => {
+    if (appState !== 'playing') return
+    swipeActive = true
+    const t = e.touches[0]
+    swipeStartX = t.clientX
+    swipeStartY = t.clientY
+  }, { passive: false })
+
+  document.addEventListener('touchmove', e => {
+    if (!swipeActive) return
+    e.preventDefault()
+  }, { passive: false })
+
+  document.addEventListener('touchend', e => {
+    if (!swipeActive) return
+    swipeActive = false
+    e.preventDefault()
+    const t = e.changedTouches[0]
+    const dx = t.clientX - swipeStartX
+    const dy = t.clientY - swipeStartY
+    if (Math.abs(dx) < SWIPE_THRESHOLD && Math.abs(dy) < SWIPE_THRESHOLD) return
+    if (Math.abs(dx) > Math.abs(dy)) {
+      sendInput(dx > 0 ? 'right' : 'left')
+    } else {
+      sendInput(dy > 0 ? 'down' : 'up')
+    }
+  })
+
+  // 鼠标拖拽（调试用，也是全局）
+  let mouseSwipeStartX = 0, mouseSwipeStartY = 0, mouseSwipeActive = false
+  document.addEventListener('mousedown', e => {
+    if (appState !== 'playing') return
+    mouseSwipeActive = true
+    mouseSwipeStartX = e.clientX
+    mouseSwipeStartY = e.clientY
+  })
+  document.addEventListener('mouseup', e => {
+    if (!mouseSwipeActive) return
+    mouseSwipeActive = false
+    const dx = e.clientX - mouseSwipeStartX
+    const dy = e.clientY - mouseSwipeStartY
+    if (Math.abs(dx) < SWIPE_THRESHOLD && Math.abs(dy) < SWIPE_THRESHOLD) return
+    if (Math.abs(dx) > Math.abs(dy)) {
+      sendInput(dx > 0 ? 'right' : 'left')
+    } else {
+      sendInput(dy > 0 ? 'down' : 'up')
+    }
+  })
+
+  // ===== 响应式 Canvas =====
+  window.addEventListener('resize', resizeCanvas)
+  new ResizeObserver(resizeCanvas).observe(document.getElementById('canvasWrap'))
+
+  // ===== 初始 =====
+  resizeCanvas()
+  draw()
+})()
+</script>
+</body>
+</html>

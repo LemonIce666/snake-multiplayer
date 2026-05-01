@@ -1,0 +1,21 @@
+# 方案一：纯 Docker 部署（配合 Cloudflare 免费 SSL）
+# 1. 在 Cloudflare 将域名 A 记录指向服务器 IP，开启 Proxy（橙色云朵）
+# 2. Cloudflare SSL/TLS 设为 Full 或 Flexible
+# 3. 执行：docker compose up -d
+
+services:
+  snake:
+    build: .
+    container_name: snake-multiplayer
+    restart: unless-stopped
+    ports:
+      - "${PORT:-3456}:3456"
+    environment:
+      - PORT=3456
+      - HOST=0.0.0.0
+      - NODE_ENV=production
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
